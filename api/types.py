@@ -10,6 +10,8 @@ from pydantic import AfterValidator, Field
 WG_KEY_PATTERN = re.compile(r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$")
 # wg-quick's rule for interface names.
 INTERFACE_NAME_PATTERN = re.compile(r"^[a-zA-Z0-9_=+.-]{1,15}$")
+# Words wg show reads as commands, not names: `wg show all dump` would return every interface, private keys included.
+RESERVED_INTERFACE_NAMES = ("all", "interfaces")
 # As wg parses it: "off" in any case, or a number, in hexadecimal only with a lowercase "0x".
 FWMARK_PATTERN = re.compile(r"^((?i:off)|0x[0-9a-fA-F]+|[0-9]+)$")
 # host:port, where host is an IPv4 address, a hostname or a bracketed IPv6 address.
@@ -31,6 +33,8 @@ def _check_wg_key(value: str) -> str:
 def _check_interface_name(value: str) -> str:
     if not INTERFACE_NAME_PATTERN.fullmatch(value):
         raise ValueError("Invalid interface name: expected 1 to 15 letters, digits or _=+.-")
+    if value in RESERVED_INTERFACE_NAMES:
+        raise ValueError(f"Invalid interface name: '{value}' is reserved by wg")
     return value
 
 
