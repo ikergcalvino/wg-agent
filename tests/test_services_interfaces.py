@@ -1,3 +1,5 @@
+import errno
+import os
 from unittest.mock import AsyncMock, call, patch
 
 import pytest
@@ -336,6 +338,19 @@ class TestCreateInterface:
         ):
             await create_interface(self.NEW)
         assert (tmp_path / "wg0.conf").read_text() == "mine"
+
+    async def test_failed_write_leaves_no_conf(self, tmp_path):
+        def disk_full(fd, *_args, **_kwargs):
+            os.close(fd)
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        with (
+            patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", NOT_RUNNING, 1)),
+            patch("api.services.wireguard.os.fdopen", side_effect=disk_full),
+            pytest.raises(WireGuardUnavailable, match="No space left"),
+        ):
+            await create_interface(self.NEW)
+        assert not (tmp_path / "wg0.conf").exists()
 
     async def test_running_interface_without_conf_is_a_conflict(self, tmp_path):
         with (

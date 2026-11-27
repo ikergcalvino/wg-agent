@@ -80,16 +80,22 @@ async def create_interface(interface: InterfaceCreate) -> Interface:
     content = f"[Interface]\nAddress = {interface.address}\nPrivateKey = {interface.private_key}\n"
     if interface.listen_port is not None:
         content += f"ListenPort = {interface.listen_port}\n"
+    path = _conf_path(interface.name)
     async with _lock:
         if await _show(interface.name) is not None:
             raise InterfaceAlreadyExists(interface.name)
+        logger.info("creating interface %s", interface.name)
         try:
-            fd = os.open(_conf_path(interface.name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write(content)
         except FileExistsError:
             raise InterfaceAlreadyExists(interface.name) from None
-        logger.info("creating interface %s", interface.name)
-        with os.fdopen(fd, "w") as f:
-            f.write(content)
+        except OSError as exc:
+            # O_EXCL: no file was there before, so a half-written one is ours to remove.
+            path.unlink(missing_ok=True)
+            logger.error("cannot write %s: %s", path, exc)
+            raise WireGuardUnavailable(f"Cannot write {path}: {exc.strerror}") from exc
     return Interface(name=interface.name, status="down")
 
 

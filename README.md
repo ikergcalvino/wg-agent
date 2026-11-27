@@ -119,7 +119,7 @@ Errors:
 | `404`  | The interface is not running and has no `.conf` file, or the peer does not exist                                                                                                     |
 | `409`  | The interface or peer already exists (create), or the interface is in the wrong state: down for runtime and peer changes or `save`, up for `up` or `DELETE`, already down for `down` |
 | `422`  | Invalid input                                                                                                                                                                        |
-| `503`  | `wg` or `wg-quick` cannot be used: not installed, or the API lacks `CAP_NET_ADMIN`                                                                                                   |
+| `503`  | `wg` or `wg-quick` cannot be used: not installed, or the API lacks `CAP_NET_ADMIN`; or the `.conf` of a new interface cannot be written                                              |
 | `504`  | A command did not finish within 30 seconds                                                                                                                                           |
 
 The health check reports the agent's `version`, and answers `503` with `"status": "error"` and every problem in
