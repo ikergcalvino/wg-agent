@@ -12,8 +12,8 @@ WG_KEY_PATTERN = re.compile(r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$")
 INTERFACE_NAME_PATTERN = re.compile(r"^[a-zA-Z0-9_=+.-]{1,15}$")
 # Words wg show reads as commands, not names: `wg show all dump` would return every interface, private keys included.
 RESERVED_INTERFACE_NAMES = ("all", "interfaces")
-# As wg parses it: "off" in any case, or a number, in hexadecimal only with a lowercase "0x".
-FWMARK_PATTERN = re.compile(r"^((?i:off)|0x[0-9a-fA-F]+|[0-9]+)$")
+# A number as wg parses it: in hexadecimal only with a lowercase "0x". "off", in any case, is checked before it.
+FWMARK_PATTERN = re.compile(r"^(0x[0-9a-fA-F]+|[0-9]+)$")
 # host:port, where host is an IPv4 address, a hostname or a bracketed IPv6 address.
 ENDPOINT_PATTERN = re.compile(r"^(?:\[(?P<ipv6>[^\[\]]+)\]|(?P<host>[^:\[\]]+)):(?P<port>[0-9]{1,5})$")
 # Digits, hex letters, dots, colons and a mask: ipaddress alone also takes an IPv6 scope id ("%..."), which may hold
