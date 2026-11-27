@@ -47,7 +47,7 @@ class InterfaceUpdate(BaseModel):
 
 
 class InterfaceCreate(BaseModel):
-    """A new interface: a minimal .conf with these settings, brought up with wg-quick."""
+    """A new interface: a minimal .conf with these settings, left down until POST /up."""
 
     # Only these fields: hooks such as PostUp would let API clients run commands as root.
     model_config = ConfigDict(extra="forbid")
