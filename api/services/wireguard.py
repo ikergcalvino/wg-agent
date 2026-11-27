@@ -319,8 +319,9 @@ async def _run(args: list[str], secret: str | None = None) -> tuple[str, str, in
     """Run a command without a shell and return its stdout, stderr and exit status. A secret is passed as stdin."""
     stdin: int | None = None
     if secret is not None:
-        # wg set expects a path and opens it, here /dev/stdin: an OS pipe can be reopened that way, while uvloop's
-        # stdin=PIPE is a socket, which cannot. The secret never appears in the process list or touches disk.
+        # wg set expects a path and opens it, here /dev/stdin: an OS pipe can be reopened that way, while a socket,
+        # which stdin=PIPE gives under some event loops (uvloop), cannot. The secret never appears in the process
+        # list or touches disk.
         stdin, write_fd = os.pipe()
         try:
             os.write(write_fd, secret.encode())  # a key is 44 bytes, far below the pipe buffer

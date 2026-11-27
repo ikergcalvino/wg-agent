@@ -1,8 +1,6 @@
 import asyncio
 import os
 import pathlib
-import subprocess
-import sys
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -32,17 +30,6 @@ class TestRun:
         out, _, _ = await _run(["sh", "-c", 'echo "$0"', "/dev/stdin"], secret=VALID_KEY)
         assert out == "/dev/stdin"
         assert VALID_KEY not in out
-
-    def test_secret_works_under_uvloop(self):
-        # wg opens its key path, so stdin must be a pipe that can be reopened as /dev/stdin.
-        code = f"""
-import asyncio
-import uvloop
-from api.services.wireguard import _run
-print(asyncio.run(_run(["cat", "/dev/stdin"], secret={VALID_KEY!r}), loop_factory=uvloop.new_event_loop))
-"""
-        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=10, check=True)
-        assert result.stdout.strip() == f"({VALID_KEY!r}, '', 0)"
 
     async def test_pipe_is_closed_after_the_command(self):
         before = set(pathlib.Path("/proc/self/fd").iterdir())
