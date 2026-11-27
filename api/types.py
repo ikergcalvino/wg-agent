@@ -70,26 +70,17 @@ def _check_allowed_ips(value: str) -> str:
 
 
 def _check_endpoint(value: str) -> str:
-    if not _is_valid_endpoint(value):
-        raise ValueError("Invalid endpoint: expected IPv4:port, [IPv6]:port or hostname:port")
-    return value
-
-
-def _is_valid_endpoint(endpoint: str) -> bool:
-    match = ENDPOINT_PATTERN.fullmatch(endpoint)
-    if not match or not 1 <= int(match["port"]) <= 65535:
-        return False
-    if match["ipv6"] is not None:
-        try:
-            IPv6Address(match["ipv6"])
-        except ValueError:
-            return False
-        return True
+    match = ENDPOINT_PATTERN.fullmatch(value)
     try:
-        IPv4Address(match["host"])
+        if not match or not 1 <= int(match["port"]) <= 65535:
+            raise ValueError
+        if match["ipv6"] is not None:
+            IPv6Address(match["ipv6"])
+        elif not HOSTNAME_PATTERN.fullmatch(match["host"]):
+            IPv4Address(match["host"])
     except ValueError:
-        return bool(HOSTNAME_PATTERN.fullmatch(match["host"]))
-    return True
+        raise ValueError("Invalid endpoint: expected IPv4:port, [IPv6]:port or hostname:port") from None
+    return value
 
 
 WireGuardKey = Annotated[str, AfterValidator(_check_wg_key)]
