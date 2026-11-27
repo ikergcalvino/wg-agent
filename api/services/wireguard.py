@@ -43,6 +43,11 @@ _CMD_ENV_DEFAULTS = {"WG_ENDPOINT_RESOLUTION_RETRIES": "0"}
 # wg's errors for a name with no running WireGuard interface: none by that name, or a link of another type (e.g. lo).
 _NOT_RUNNING_ERRORS = ("No such device", "Not supported")
 
+# Held from the check to the change in every request that changes a .conf or a peer, so no other request acts in
+# between: a PATCH would otherwise recreate a peer a DELETE has just removed. One process serves the API, so one
+# lock is enough.
+_lock = asyncio.Lock()
+
 
 # --- Interfaces ------------------------------------------------------------------------------------------------------
 
@@ -75,15 +80,16 @@ async def create_interface(interface: InterfaceCreate) -> Interface:
     content = f"[Interface]\nAddress = {interface.address}\nPrivateKey = {interface.private_key}\n"
     if interface.listen_port is not None:
         content += f"ListenPort = {interface.listen_port}\n"
-    if await _show(interface.name) is not None:
-        raise InterfaceAlreadyExists(interface.name)
-    try:
-        fd = os.open(_conf_path(interface.name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        raise InterfaceAlreadyExists(interface.name) from None
-    logger.info("creating interface %s", interface.name)
-    with os.fdopen(fd, "w") as f:
-        f.write(content)
+    async with _lock:
+        if await _show(interface.name) is not None:
+            raise InterfaceAlreadyExists(interface.name)
+        try:
+            fd = os.open(_conf_path(interface.name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            raise InterfaceAlreadyExists(interface.name) from None
+        logger.info("creating interface %s", interface.name)
+        with os.fdopen(fd, "w") as f:
+            f.write(content)
     return Interface(name=interface.name, status="down")
 
 
@@ -113,12 +119,13 @@ async def update_interface(name: str, update: InterfaceUpdate) -> Interface:
 
 async def delete_interface(name: str) -> None:
     """Remove the .conf of an interface that is down. Bringing it down is interface_down's job."""
-    if not _conf_path(name).exists():
-        raise InterfaceNotFound(name)
-    if await _show(name) is not None:
-        raise InterfaceRunning(name)
-    logger.info("deleting interface %s", name)
-    _conf_path(name).unlink(missing_ok=True)  # another request may have deleted it meanwhile
+    async with _lock:
+        if not _conf_path(name).exists():
+            raise InterfaceNotFound(name)
+        if await _show(name) is not None:
+            raise InterfaceRunning(name)
+        logger.info("deleting interface %s", name)
+        _conf_path(name).unlink(missing_ok=True)  # someone on the host may have deleted it meanwhile
 
 
 async def interface_up(name: str) -> Interface:
@@ -145,9 +152,10 @@ async def list_peers(interface: str) -> list[Peer]:
 
 async def add_peer(interface: str, peer: PeerCreate) -> Peer:
     # wg set would update an existing peer; changing one is update_peer's job.
-    if any(p.public_key == peer.public_key for p in await list_peers(interface)):
-        raise PeerAlreadyExists(peer.public_key)
-    await _set_peer(interface, peer.public_key, peer)
+    async with _lock:
+        if any(p.public_key == peer.public_key for p in await list_peers(interface)):
+            raise PeerAlreadyExists(peer.public_key)
+        await _set_peer(interface, peer.public_key, peer)
     return await get_peer(interface, peer.public_key)
 
 
@@ -160,16 +168,18 @@ async def get_peer(interface: str, public_key: str) -> Peer:
 
 async def update_peer(interface: str, public_key: str, peer: PeerUpdate) -> Peer:
     # wg set would create a missing peer; adding one is add_peer's job.
-    await get_peer(interface, public_key)
-    await _set_peer(interface, public_key, peer)
+    async with _lock:
+        await get_peer(interface, public_key)
+        await _set_peer(interface, public_key, peer)
     return await get_peer(interface, public_key)
 
 
 async def delete_peer(interface: str, public_key: str) -> None:
     # wg set ... remove succeeds even for a peer that does not exist.
-    await get_peer(interface, public_key)
-    logger.info("deleting peer %s from %s", public_key[:8], interface)
-    await _wg_set(interface, ["peer", public_key, "remove"])
+    async with _lock:
+        await get_peer(interface, public_key)
+        logger.info("deleting peer %s from %s", public_key[:8], interface)
+        await _wg_set(interface, ["peer", public_key, "remove"])
 
 
 async def _set_peer(interface: str, public_key: str, peer: PeerCreate | PeerUpdate) -> None:
@@ -220,15 +230,16 @@ async def _wg_set(name: str, args: list[str], secret: str | None = None) -> None
 
 
 async def _wg_quick(action: str, name: str) -> None:
-    if not _conf_path(name).exists():
-        raise InterfaceNotFound(name)
-    running = await _show(name) is not None
-    if action == "up" and running:
-        raise InterfaceRunning(name)
-    if action in ("down", "save") and not running:
-        raise InterfaceNotRunning(name)
-    logger.info("wg-quick %s %s", action, name)
-    await _check(["wg-quick", action, name])
+    async with _lock:
+        if not _conf_path(name).exists():
+            raise InterfaceNotFound(name)
+        running = await _show(name) is not None
+        if action == "up" and running:
+            raise InterfaceRunning(name)
+        if action in ("down", "save") and not running:
+            raise InterfaceNotRunning(name)
+        logger.info("wg-quick %s %s", action, name)
+        await _check(["wg-quick", action, name])
 
 
 def _not_running(name: str) -> Exception:

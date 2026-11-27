@@ -1,3 +1,4 @@
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -5,7 +6,7 @@ import pytest
 from api.exceptions import InterfaceNotFound, InterfaceNotRunning, PeerAlreadyExists, PeerNotFound, WireGuardError
 from api.models.peers import PeerCreate, PeerUpdate
 from api.services.wireguard import _set_peer, add_peer, delete_peer, get_peer, list_peers, update_peer
-from tests.conftest import NOT_RUNNING, VALID_KEY
+from tests.conftest import NOT_RUNNING, RUNNING_DUMP, VALID_KEY
 
 # ---------------------------------------------------------------------------
 # list_peers
@@ -175,3 +176,32 @@ class TestDeletePeer:
             pytest.raises(WireGuardError, match="error"),
         ):
             await delete_peer("wg0", VALID_KEY)
+
+
+# ---------------------------------------------------------------------------
+# concurrent requests
+# ---------------------------------------------------------------------------
+
+
+async def test_an_update_never_brings_back_a_peer_deleted_meanwhile():
+    peers = {VALID_KEY}
+
+    async def wg(args, secret=None):
+        await asyncio.sleep(0)  # a real command takes a while: let the other request run
+        if args[1] == "show":
+            return "\n".join([RUNNING_DUMP, *(f"{k}\t(none)\t(none)\t(none)\t0\t0\t0\toff" for k in peers)]), "", 0
+        if args[-1] == "remove":
+            peers.discard(args[4])
+        else:
+            peers.add(args[4])
+        return "", "", 0
+
+    with patch("api.services.wireguard._run", side_effect=wg):
+        deleted, updated = await asyncio.gather(
+            delete_peer("wg0", VALID_KEY),
+            update_peer("wg0", VALID_KEY, PeerUpdate(persistent_keepalive=25)),
+            return_exceptions=True,
+        )
+    assert deleted is None
+    assert isinstance(updated, PeerNotFound)
+    assert peers == set()
