@@ -187,7 +187,7 @@ async def delete_peer(interface: str, public_key: str) -> None:
     # wg set ... remove succeeds even for a peer that does not exist.
     async with _lock:
         await get_peer(interface, public_key)
-        logger.info("deleting peer %s from %s", public_key[:8], interface)
+        logger.info("deleting peer %s from %s", public_key, interface)
         await _wg_set(interface, ["peer", public_key, "remove"])
 
 
@@ -201,7 +201,7 @@ async def _set_peer(interface: str, public_key: str, peer: PeerCreate | PeerUpda
     # preshared-key: disabled for now, to be revisited. It would be passed through stdin too.
     if peer.persistent_keepalive is not None:
         args += ["persistent-keepalive", str(peer.persistent_keepalive)]
-    logger.info("setting peer %s on %s", public_key[:8], interface)
+    logger.info("setting peer %s on %s", public_key, interface)
     await _wg_set(interface, args)
 
 
