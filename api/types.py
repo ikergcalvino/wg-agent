@@ -14,8 +14,11 @@ INTERFACE_NAME_PATTERN = re.compile(r"^[a-zA-Z0-9_=+.-]{1,15}$")
 RESERVED_INTERFACE_NAMES = ("all", "interfaces")
 # A number as wg parses it: in hexadecimal only with a lowercase "0x". "off", in any case, is checked before it.
 FWMARK_PATTERN = re.compile(r"^(0x[0-9a-fA-F]+|[0-9]+)$")
-# host:port, where host is an IPv4 address, a hostname or a bracketed IPv6 address.
-ENDPOINT_PATTERN = re.compile(r"^(?:\[(?P<ipv6>[^\[\]]+)\]|(?P<host>[^:\[\]]+)):(?P<port>[0-9]{1,5})$")
+# host:port, where host is an IPv4 address, a hostname or a bracketed IPv6 address. Its scope id, if any, is an
+# interface name: ipaddress alone takes any character there, newlines included.
+ENDPOINT_PATTERN = re.compile(
+    r"^(?:\[(?P<ipv6>[0-9A-Fa-f:.]+(?:%[a-zA-Z0-9_=+.-]{1,15})?)\]|(?P<host>[^:\[\]]+)):(?P<port>[0-9]{1,5})$"
+)
 # Digits, hex letters, dots, colons and a mask: ipaddress alone also takes an IPv6 scope id ("%..."), which may hold
 # any character, newlines included, and the address is written to the .conf.
 ADDRESS_PATTERN = re.compile(r"^[0-9A-Fa-f.:/]+$")

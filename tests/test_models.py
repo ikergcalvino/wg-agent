@@ -199,6 +199,8 @@ class TestPeerEndpoint:
             "1.2.3.4:51820 extra",
             "1.2.3.4:51820\n",
             "vpn.example.com\n:51820",
+            "[fe80::1%a b]:51820",
+            "[fe80::1%a\nPostUp = id]:51820",
         ],
     )
     def test_invalid(self, endpoint):
