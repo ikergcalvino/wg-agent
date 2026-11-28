@@ -310,9 +310,9 @@ async def _addresses() -> dict[str, str]:
 # --- Running commands ------------------------------------------------------------------------------------------------
 
 
-async def _check(args: list[str], secret: str | None = None) -> str:
+async def _check(args: list[str]) -> str:
     """Run a command and return its output, raising if it fails."""
-    out, err, rc = await _run(args, secret=secret)
+    out, err, rc = await _run(args)
     if rc != 0:
         raise _failure(args, err, rc)
     return out

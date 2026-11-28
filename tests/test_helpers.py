@@ -133,7 +133,7 @@ class TestConfPath:
         ):
             mock_run.side_effect = [(RUNNING_DUMP, "", 0), ("", "", 0), (RUNNING_DUMP, "", 0)]
             await interface_save("wg0")
-        mock_run.assert_any_await(["wg-quick", "save", "wg0"], secret=None)
+        mock_run.assert_any_await(["wg-quick", "save", "wg0"])
 
 
 # ---------------------------------------------------------------------------
@@ -210,7 +210,7 @@ class TestAddresses:
         with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=(IP_JSON, "", 0)) as mock_run:
             # Imported before conftest's no_addresses patch, so this is the real function.
             assert await _addresses() == {"wg0": "10.0.0.1/24,fd00::1/64"}  # wg1 has none
-        mock_run.assert_awaited_once_with(["ip", "-json", "address", "show", "type", "wireguard"], secret=None)
+        mock_run.assert_awaited_once_with(["ip", "-json", "address", "show", "type", "wireguard"])
 
     async def test_no_wireguard_interfaces(self):
         with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("[]", "", 0)):

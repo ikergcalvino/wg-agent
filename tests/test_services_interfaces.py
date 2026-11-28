@@ -281,7 +281,7 @@ class TestLifecycle:
         assert interface.status == ("down" if action == "down" else "up")
         assert mock_run.await_args_list == [
             call(["wg", "show", "wg0", "dump"]),
-            call(["wg-quick", action, "wg0"], secret=None),
+            call(["wg-quick", action, "wg0"]),
             call(["wg", "show", "wg0", "dump"]),
         ]
 
