@@ -19,8 +19,8 @@ FWMARK_PATTERN = re.compile(r"^(0x[0-9a-fA-F]+|[0-9]+)$")
 ENDPOINT_PATTERN = re.compile(
     r"^(?:\[(?P<ipv6>[0-9A-Fa-f:.]+(?:%[a-zA-Z0-9_=+.-]{1,15})?)\]|(?P<host>[^:\[\]]+)):(?P<port>[0-9]{1,5})$"
 )
-# Digits, hex letters, dots, colons and a mask: ipaddress alone also takes an IPv6 scope id ("%..."), which may hold
-# any character, newlines included, and the address is written to the .conf.
+# Digits, hex letters, dots, colons and a mask, for addresses and allowed IPs: ipaddress alone also takes an IPv6 scope
+# id ("%..."), which may hold any character, newlines included, and the address is written to the .conf.
 ADDRESS_PATTERN = re.compile(r"^[0-9A-Fa-f.:/]+$")
 HOSTNAME_PATTERN = re.compile(
     r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$"
@@ -65,8 +65,11 @@ def _check_allowed_ips(value: str) -> str:
     if value:  # an empty string clears the list
         for item in value.split(","):
             cidr = item.strip(" ")
+            network = cidr[1:] if cidr[:1] in ("+", "-") else cidr
             try:
-                ip_network(cidr[1:] if cidr[:1] in ("+", "-") else cidr, strict=False)
+                if not ADDRESS_PATTERN.fullmatch(network):
+                    raise ValueError
+                ip_network(network, strict=False)
             except ValueError:
                 raise ValueError(f"Invalid allowed IP: {cidr}") from None
     return value

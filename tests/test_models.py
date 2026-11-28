@@ -145,7 +145,18 @@ class TestPeerUpdate:
         assert PeerUpdate(allowed_ips=ips).allowed_ips == ips
 
     @pytest.mark.parametrize(
-        "ips", ["not-a-cidr", " ", "10.0.0.2/32\n", "10.0.0.2/32,", "+", "+-10.0.0.2/32", "+ 10.0.0.2/32"]
+        "ips",
+        [
+            "not-a-cidr",
+            " ",
+            "10.0.0.2/32\n",
+            "10.0.0.2/32,",
+            "+",
+            "+-10.0.0.2/32",
+            "+ 10.0.0.2/32",
+            "fe80::1%eth0/128",
+            "fe80::1%a\nPostUp = id/128",
+        ],
     )
     def test_invalid_allowed_ips(self, ips):
         with pytest.raises(ValidationError, match="Invalid allowed IP"):
