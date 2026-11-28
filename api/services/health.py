@@ -1,9 +1,8 @@
 import shutil
 from pathlib import Path
 
-# What the health check reads: the process's capabilities, and the kernel module's sysfs entry.
+# What the health check reads: the process's capabilities.
 PROC_STATUS = Path("/proc/self/status")
-WIREGUARD_MODULE = Path("/sys/module/wireguard")
 _CAP_NET_ADMIN = 12  # bit number, from linux/capability.h
 
 
@@ -13,8 +12,6 @@ def health_errors() -> list[str]:
     errors = [f"{tool} is not installed" for tool in ("wg", "wg-quick", "ip") if shutil.which(tool) is None]
     if not _has_net_admin():
         errors.append("the agent lacks CAP_NET_ADMIN")
-    if not WIREGUARD_MODULE.exists():
-        errors.append("the WireGuard kernel module is not loaded")
     return errors
 
 

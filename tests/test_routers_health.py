@@ -17,9 +17,8 @@ class TestHealth:
         assert (r.status_code, r.json()) == (200, {"version": __version__, "status": "ok", "errors": []})
 
     async def test_reports_every_problem_at_once(self, client, healthy_host):
-        status, module, which = healthy_host
+        status, which = healthy_host
         status.write_text(NO_CAPS)
-        module.rmdir()
         which.side_effect = lambda tool: None if tool == "wg-quick" else f"/usr/bin/{tool}"
         r = await client.get("/api/v1/health")
         # 503, so Docker's HEALTHCHECK marks the container unhealthy.
@@ -30,7 +29,6 @@ class TestHealth:
             "errors": [
                 "wg-quick is not installed",
                 "the agent lacks CAP_NET_ADMIN",
-                "the WireGuard kernel module is not loaded",
             ],
         }
 
