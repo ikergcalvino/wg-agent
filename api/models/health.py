@@ -2,10 +2,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VERSION_DESCRIPTION = "The agent's version, to tell agents apart when several are deployed."
-STATUS_DESCRIPTION = "'error' (with 503) when the agent cannot manage WireGuard on this host."
+VERSION_DESCRIPTION = "Version of the agent that is running, e.g. 0.1.0."
+STATUS_DESCRIPTION = (
+    "'ok' (200) if the agent can manage WireGuard on this host, or 'error' (503) if it cannot. Errors list why."
+)
 ERRORS_DESCRIPTION = (
-    "Why the status is 'error': wg, wg-quick or ip not installed, no CAP_NET_ADMIN, or /etc/wireguard not writable. "
+    "One message per problem that keeps the agent from managing WireGuard, e.g. 'wg is not installed'. "
     "Empty when the status is 'ok'."
 )
 
