@@ -6,6 +6,7 @@ from httpx2 import ASGITransport, AsyncClient
 from api.auth import _api_key
 from api.exceptions import AgentError, WireGuardTimeout
 from api.main import _log_level, app
+from api.types import INTERFACE_NAME_PATTERN, WG_KEY_PATTERN
 from tests import TEST_API_KEY
 from tests.conftest import VALID_KEY
 
@@ -131,6 +132,16 @@ class TestPrefix:
         paths = (await client.get("/api/v1/openapi.json")).json()["paths"]
         assert paths
         assert all(path.startswith("/api/v1") for path in paths)
+
+
+async def test_openapi_publishes_the_key_and_name_formats(client):
+    spec = (await client.get("/api/v1/openapi.json")).json()
+    create = spec["components"]["schemas"]["InterfaceCreate"]["properties"]
+    assert create["name"]["pattern"] == INTERFACE_NAME_PATTERN.pattern
+    assert create["name"]["description"]  # the field's own description is kept
+    assert create["private_key"]["pattern"] == WG_KEY_PATTERN.pattern
+    [name] = spec["paths"]["/api/v1/interfaces/{name}"]["get"]["parameters"]
+    assert name["schema"]["pattern"] == INTERFACE_NAME_PATTERN.pattern
 
 
 async def test_sends_no_cors_headers(client):

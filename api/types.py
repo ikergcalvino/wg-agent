@@ -4,7 +4,7 @@ import re
 from ipaddress import IPv4Address, IPv6Address, ip_interface, ip_network
 from typing import Annotated
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, WithJsonSchema
 
 # 32 bytes in base64: 43 characters, the last one with its two low bits unused, and "=".
 WG_KEY_PATTERN = re.compile(r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$")
@@ -86,8 +86,15 @@ def _check_endpoint(value: str) -> str:
     return value
 
 
-WireGuardKey = Annotated[str, AfterValidator(_check_wg_key)]
-InterfaceName = Annotated[str, AfterValidator(_check_interface_name)]
+# The pattern goes in the OpenAPI schema too, so clients see the format; the validator keeps its own error message.
+WireGuardKey = Annotated[
+    str, AfterValidator(_check_wg_key), WithJsonSchema({"type": "string", "pattern": WG_KEY_PATTERN.pattern})
+]
+InterfaceName = Annotated[
+    str,
+    AfterValidator(_check_interface_name),
+    WithJsonSchema({"type": "string", "pattern": INTERFACE_NAME_PATTERN.pattern}),
+]
 Address = Annotated[str, AfterValidator(_check_address)]
 Fwmark = Annotated[str, AfterValidator(_check_fwmark)]
 Port = Annotated[int, Field(ge=0, le=65535)]
