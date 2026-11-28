@@ -50,3 +50,11 @@ def isolated_config_dir(tmp_path):
     # Never look at the real /etc/wireguard; tests that need .conf files create them in tmp_path.
     with patch("api.services.wireguard.CONFIG_DIR", tmp_path):
         yield tmp_path
+
+
+@pytest.fixture(autouse=True)
+def no_links(tmp_path):
+    """The host has no network links unless a test adds them, as entries of the returned directory."""
+    links = tmp_path / "links"
+    with patch("api.services.wireguard.LINKS_DIR", links):
+        yield links

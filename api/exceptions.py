@@ -58,7 +58,7 @@ class PeerAlreadyExists(AgentError):
 
 
 class InterfaceAlreadyExists(AgentError):
-    """Create with a name that already has a config file or a running interface."""
+    """Create with a name that already has a config file or a network link of any type."""
 
     status_code = 409
 

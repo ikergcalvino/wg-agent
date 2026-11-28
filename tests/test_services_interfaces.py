@@ -321,21 +321,16 @@ class TestCreateInterface:
     NEW = InterfaceCreate(name="wg0", address="10.0.0.1/24", private_key=VALID_KEY, listen_port=51820)
 
     async def test_writes_a_private_conf_and_leaves_it_down(self, tmp_path):
-        with patch(
-            "api.services.wireguard._run", new_callable=AsyncMock, return_value=("", NOT_RUNNING, 1)
-        ) as mock_run:
+        with patch("api.services.wireguard._run", new_callable=AsyncMock) as mock_run:
             assert (await create_interface(self.NEW)).status == "down"
         conf = tmp_path / "wg0.conf"
         assert conf.read_text() == f"[Interface]\nAddress = 10.0.0.1/24\nPrivateKey = {VALID_KEY}\nListenPort = 51820\n"
         assert conf.stat().st_mode & 0o777 == 0o600
-        assert mock_run.await_args_list == [call(["wg", "show", "wg0", "dump"])]  # no wg-quick up
+        mock_run.assert_not_awaited()  # no wg-quick up
 
     async def test_existing_conf_is_never_overwritten(self, tmp_path):
         (tmp_path / "wg0.conf").write_text("mine")
-        with (
-            patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", NOT_RUNNING, 1)),
-            pytest.raises(InterfaceAlreadyExists),
-        ):
+        with pytest.raises(InterfaceAlreadyExists):
             await create_interface(self.NEW)
         assert (tmp_path / "wg0.conf").read_text() == "mine"
 
@@ -345,20 +340,20 @@ class TestCreateInterface:
             raise OSError(errno.ENOSPC, "No space left on device")
 
         with (
-            patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", NOT_RUNNING, 1)),
             patch("api.services.wireguard.os.fdopen", side_effect=disk_full),
             pytest.raises(WireGuardUnavailable, match="No space left"),
         ):
             await create_interface(self.NEW)
         assert not (tmp_path / "wg0.conf").exists()
 
-    async def test_running_interface_without_conf_is_a_conflict(self, tmp_path):
-        with (
-            patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=(RUNNING_DUMP, "", 0)),
-            pytest.raises(InterfaceAlreadyExists),
-        ):
-            await create_interface(self.NEW)
-        assert not (tmp_path / "wg0.conf").exists()
+    @pytest.mark.parametrize("name", ["wg0", "eth0"])
+    async def test_any_existing_link_is_a_conflict(self, tmp_path, no_links, name):
+        # wg0: a WireGuard interface made without wg-quick; eth0: a link of another type. wg-quick up fails on both.
+        no_links.mkdir()
+        (no_links / name).touch()
+        with pytest.raises(InterfaceAlreadyExists):
+            await create_interface(self.NEW.model_copy(update={"name": name}))
+        assert not (tmp_path / f"{name}.conf").exists()
 
 
 class TestDeleteInterface:

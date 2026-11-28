@@ -32,6 +32,8 @@ logger = logging.getLogger("wg-agent")
 
 # Not configurable: wg-quick always reads /etc/wireguard/<name>.conf, so the API must look there too.
 CONFIG_DIR = Path("/etc/wireguard")
+# Every network link of the host, WireGuard or not. The container shares the host's network, and so this view of it.
+LINKS_DIR = Path("/sys/class/net")
 
 _CMD_TIMEOUT = 30
 _KILL_GRACE = 5
@@ -82,7 +84,8 @@ async def create_interface(interface: InterfaceCreate) -> Interface:
         content += f"ListenPort = {interface.listen_port}\n"
     path = _conf_path(interface.name)
     async with _lock:
-        if await _show(interface.name) is not None:
+        # Any link by that name, not only a WireGuard one: wg-quick up could never create it.
+        if (LINKS_DIR / interface.name).exists():
             raise InterfaceAlreadyExists(interface.name)
         logger.info("creating interface %s", interface.name)
         try:
