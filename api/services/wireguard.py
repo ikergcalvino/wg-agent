@@ -367,7 +367,7 @@ async def _run(args: list[str], secret: str | None = None) -> tuple[str, str, in
     err = stderr.decode(errors="replace").strip()
     rc = proc.returncode or 0
     if rc != 0:
-        # Not a warning yet: some failures are expected, like the health probe. _failure() warns.
+        # Not a warning yet: some failures are expected, like _show on an interface that is down. _failure() warns.
         logger.debug("cmd %s failed (rc=%d): %s", args, rc, err)
     return out, err, rc
 
