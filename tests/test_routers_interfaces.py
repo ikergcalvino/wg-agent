@@ -69,9 +69,13 @@ class TestGetInterface:
             r = await client.get("/api/v1/interfaces/wg0")
             assert r.status_code == 404
 
-    async def test_invalid_name(self, client):
-        r = await client.get("/api/v1/interfaces/invalid@name")
+    # all and interfaces are wg show commands: `wg show all dump` would return every private key.
+    @pytest.mark.parametrize("name", ["invalid@name", "all", "interfaces"])
+    async def test_invalid_name(self, client, name):
+        with patch("api.services.wireguard._run", new_callable=AsyncMock) as mock_run:
+            r = await client.get(f"/api/v1/interfaces/{name}")
         assert r.status_code == 422
+        mock_run.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------

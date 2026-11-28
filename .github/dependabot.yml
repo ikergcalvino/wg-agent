@@ -12,10 +12,8 @@ updates:
       runtime:
         patterns:
           - "fastapi"
-          - "httptools"
           - "pydantic*"
           - "uvicorn"
-          - "uvloop"
       dev:
         patterns:
           - "httpx2"

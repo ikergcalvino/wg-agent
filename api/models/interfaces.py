@@ -26,7 +26,7 @@ NUM_PEERS_DESCRIPTION = "Number of peers configured on the interface."
 class Interface(BaseModel):
     """A WireGuard interface, as `wg show` reports it."""
 
-    # Not validated: it comes from wg, and kernel names may have characters that wg-quick does not allow.
+    # A plain str, not InterfaceName: wg also reports interfaces made without wg-quick, with names it does not allow.
     name: str = Field(description=NAME_DESCRIPTION)
     status: Literal["up", "down"] = Field(description=STATUS_DESCRIPTION)
     address: str | None = Field(None, description=ADDRESS_DESCRIPTION)
@@ -47,7 +47,7 @@ class InterfaceUpdate(BaseModel):
 
 
 class InterfaceCreate(BaseModel):
-    """A new interface: a minimal .conf with these settings, brought up with wg-quick."""
+    """A new interface: a minimal .conf with these settings, left down until POST /up."""
 
     # Only these fields: hooks such as PostUp would let API clients run commands as root.
     model_config = ConfigDict(extra="forbid")

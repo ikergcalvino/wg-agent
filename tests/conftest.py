@@ -28,16 +28,14 @@ async def client():
 
 @pytest.fixture
 def healthy_host(tmp_path):
-    """A host with wg, wg-quick, CAP_NET_ADMIN and the WireGuard module; tests can take pieces away."""
-    status, module = tmp_path / "status", tmp_path / "wireguard"
+    """A host with wg, wg-quick, ip and CAP_NET_ADMIN; tests can take pieces away."""
+    status = tmp_path / "status"
     status.write_text("Name:\tpython\nCapEff:\t0000000000001000\nCapBnd:\t0000000000000000\n")
-    module.mkdir()
     with (
         patch("api.services.health.PROC_STATUS", status),
-        patch("api.services.health.WIREGUARD_MODULE", module),
         patch("api.services.health.shutil.which", side_effect=lambda tool: f"/usr/bin/{tool}") as which,
     ):
-        yield status, module, which
+        yield status, which
 
 
 @pytest.fixture(autouse=True)
@@ -52,3 +50,11 @@ def isolated_config_dir(tmp_path):
     # Never look at the real /etc/wireguard; tests that need .conf files create them in tmp_path.
     with patch("api.services.wireguard.CONFIG_DIR", tmp_path):
         yield tmp_path
+
+
+@pytest.fixture(autouse=True)
+def no_links(tmp_path):
+    """The host has no network links unless a test adds them, as entries of the returned directory."""
+    links = tmp_path / "links"
+    with patch("api.services.wireguard.LINKS_DIR", links):
+        yield links

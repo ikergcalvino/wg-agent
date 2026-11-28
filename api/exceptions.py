@@ -58,7 +58,7 @@ class PeerAlreadyExists(AgentError):
 
 
 class InterfaceAlreadyExists(AgentError):
-    """Create with a name that already has a config file or a running interface."""
+    """Create with a name that already has a config file or a network link of any type."""
 
     status_code = 409
 
@@ -73,7 +73,8 @@ class WireGuardError(AgentError):
 
 
 class WireGuardUnavailable(AgentError):
-    """wg or wg-quick cannot be used at all: not installed, or no CAP_NET_ADMIN."""
+    """The host keeps the agent from working: wg or wg-quick not installed, no CAP_NET_ADMIN, or /etc/wireguard not
+    writable."""
 
     status_code = 503
 

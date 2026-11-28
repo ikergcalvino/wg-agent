@@ -1,7 +1,7 @@
 """Integration tests against the Docker image and real WireGuard.
 
-They run through tests/integration/run.sh, which starts the image with uvicorn (and so
-uvloop) and these config files in /etc/wireguard:
+They run through tests/integration/run.sh, which starts the image with these config
+files in /etc/wireguard:
 - wgtest: a plain interface
 - wgnat: an interface whose PostUp/PostDown use iptables
 - wglink: a symlink to a config file in a subdirectory
@@ -75,7 +75,7 @@ def test_health(api):
 
 def test_auth_is_required(api):
     r = httpx2.get(os.environ["WG_API_URL"] + "/interfaces")
-    assert r.status_code == 403
+    assert r.status_code == 401
 
 
 # ---------------------------------------------------------------------------

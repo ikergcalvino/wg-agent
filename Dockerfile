@@ -32,9 +32,10 @@ COPY --from=build /opt/wg-agent/.venv /opt/wg-agent/.venv
 
 EXPOSE 8000/tcp
 
-# Call the API where it listens: UVICORN_HOST, or loopback when that is every address.
+# Call the API where it listens: UVICORN_HOST, or loopback when that is every address. IPv6 goes in brackets.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD host=$UVICORN_HOST; [ "$host" = 0.0.0.0 ] && host=127.0.0.1; \
+    CMD host=$UVICORN_HOST; \
+        case $host in 0.0.0.0) host=127.0.0.1 ;; ::) host='[::1]' ;; *:*) host="[$host]" ;; esac; \
         wget -q --spider "http://$host:8000/api/v1/health" || exit 1
 
 CMD ["uvicorn", "api.main:app", "--port", "8000"]

@@ -103,7 +103,8 @@ the fields you send, on an existing peer. Public keys can be used in the path as
 
 > [!NOTE]
 > Peer and interface changes apply to the running interface only. Call `POST /api/v1/interfaces/{name}/save` to
-> persist them, or they are lost when the interface goes down.
+> persist them, or they are lost when the interface goes down. The exception is a `.conf` with `SaveConfig = true`:
+> `wg-quick` then saves them itself on `down`.
 
 ### Health
 
@@ -116,16 +117,18 @@ Errors:
 | Status | When                                                                                                                                                                                 |
 |--------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `400`  | `wg` or `wg-quick` failed; `detail` is its error message                                                                                                                             |
+| `401`  | Missing or wrong `X-API-Key`                                                                                                                                                         |
 | `404`  | The interface is not running and has no `.conf` file, or the peer does not exist                                                                                                     |
 | `409`  | The interface or peer already exists (create), or the interface is in the wrong state: down for runtime and peer changes or `save`, up for `up` or `DELETE`, already down for `down` |
 | `422`  | Invalid input                                                                                                                                                                        |
-| `503`  | `wg` or `wg-quick` cannot be used: not installed, or the API lacks `CAP_NET_ADMIN`                                                                                                   |
+| `503`  | `wg` or `wg-quick` cannot be used: not installed, or the API lacks `CAP_NET_ADMIN`; or the `.conf` of a new interface cannot be written                                              |
 | `504`  | A command did not finish within 30 seconds                                                                                                                                           |
 
-The health check reports the agent's `version`, and answers `503` with `"status": "error"` and every problem in
-`errors` when the agent cannot manage WireGuard: `wg` or `wg-quick` is not installed, the container lacks
-`NET_ADMIN`, or the WireGuard kernel module is not loaded. It runs no command, and Docker marks the container
-unhealthy on `503`.
+The health check reports the agent's `version`, and answers `503` with `"status": "error"` and every problem in `errors`
+when the agent cannot manage WireGuard: `wg`, `wg-quick` or `ip` is not installed, the container lacks `NET_ADMIN`, or
+`/etc/wireguard` is not writable (missing, or mounted read-only). It runs no command, and Docker marks the container
+unhealthy on `503`. It does not check the WireGuard kernel module: the kernel loads it when the first interface comes
+up, so a host where it is not loaded yet is fine.
 
 ## Examples
 

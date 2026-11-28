@@ -17,8 +17,6 @@ async def add_peer(interface: InterfaceName, body: PeerCreate) -> Peer:
     return await wg.add_peer(interface, body)
 
 
-# Public keys are base64 and often contain '/', so the key segment uses the
-# path converter; WireGuardKey still validates the whole value.
 @router.get("/{public_key:path}")
 async def get_peer(interface: InterfaceName, public_key: WireGuardKey) -> Peer:
     return await wg.get_peer(interface, public_key)

@@ -6,6 +6,7 @@ from httpx2 import ASGITransport, AsyncClient
 from api.auth import _api_key
 from api.exceptions import AgentError, WireGuardTimeout
 from api.main import _log_level, app
+from api.types import INTERFACE_NAME_PATTERN, WG_KEY_PATTERN
 from tests import TEST_API_KEY
 from tests.conftest import VALID_KEY
 
@@ -22,12 +23,13 @@ class TestAuth:
 
     async def test_rejects_missing_key(self, anonymous):
         r = await anonymous.get("/api/v1/interfaces")
-        assert r.status_code == 403
+        assert r.status_code == 401
+        assert r.headers["WWW-Authenticate"] == "APIKey"
 
     @pytest.mark.parametrize("key", ["wrong", "", "test-api-key-012345678", "séc".encode("latin-1")])
     async def test_rejects_wrong_key(self, anonymous, key):
         r = await anonymous.get("/api/v1/interfaces", headers={"X-API-Key": key})
-        assert r.status_code == 403
+        assert r.status_code == 401
 
     async def test_accepts_valid_key(self, client):
         with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", "", 0)):
@@ -86,6 +88,12 @@ class TestExceptionHandlers:
             r = await client.delete(f"/api/v1/interfaces/wg0/peers/{VALID_KEY}")
             assert r.json()["detail"] == "wg exited with status 3"
 
+    async def test_wg_failure_is_logged_as_a_warning(self, client, caplog):
+        # _run only logs failures as debug: some are expected. The ones the API answers with an error must warn.
+        with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", "boom", 1)):
+            await client.get("/api/v1/interfaces")
+        assert any(r.levelname == "WARNING" and "boom" in r.getMessage() for r in caplog.records)
+
     async def test_internal_value_error_is_not_a_client_error(self):
         transport = ASGITransport(app=app, raise_app_exceptions=False)
         async with AsyncClient(transport=transport, base_url="http://test", headers={"X-API-Key": TEST_API_KEY}) as c:
@@ -125,6 +133,16 @@ class TestPrefix:
         paths = (await client.get("/api/v1/openapi.json")).json()["paths"]
         assert paths
         assert all(path.startswith("/api/v1") for path in paths)
+
+
+async def test_openapi_publishes_the_key_and_name_formats(client):
+    spec = (await client.get("/api/v1/openapi.json")).json()
+    create = spec["components"]["schemas"]["InterfaceCreate"]["properties"]
+    assert create["name"]["pattern"] == INTERFACE_NAME_PATTERN.pattern
+    assert create["name"]["description"]  # the field's own description is kept
+    assert create["private_key"]["pattern"] == WG_KEY_PATTERN.pattern
+    [name] = spec["paths"]["/api/v1/interfaces/{name}"]["get"]["parameters"]
+    assert name["schema"]["pattern"] == INTERFACE_NAME_PATTERN.pattern
 
 
 async def test_sends_no_cors_headers(client):

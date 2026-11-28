@@ -12,24 +12,24 @@ async def list_interfaces() -> list[Interface]:
     return await wg.list_interfaces()
 
 
-@router.get("/{name}")
-async def get_interface(name: InterfaceName) -> Interface:
-    return await wg.get_interface(name)
-
-
 @router.post("", status_code=201)
 async def create_interface(body: InterfaceCreate) -> Interface:
     return await wg.create_interface(body)
 
 
-@router.delete("/{name}", status_code=204)
-async def delete_interface(name: InterfaceName) -> None:
-    await wg.delete_interface(name)
+@router.get("/{name}")
+async def get_interface(name: InterfaceName) -> Interface:
+    return await wg.get_interface(name)
 
 
 @router.patch("/{name}")
 async def update_interface(name: InterfaceName, body: InterfaceUpdate) -> Interface:
     return await wg.update_interface(name, body)
+
+
+@router.delete("/{name}", status_code=204)
+async def delete_interface(name: InterfaceName) -> None:
+    await wg.delete_interface(name)
 
 
 @router.post("/{name}/up")

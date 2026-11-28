@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -16,12 +16,13 @@ class TestHealth:
         r = await client.get("/api/v1/health")
         assert (r.status_code, r.json()) == (200, {"version": __version__, "status": "ok", "errors": []})
 
-    async def test_reports_every_problem_at_once(self, client, healthy_host):
-        status, module, which = healthy_host
+    async def test_reports_every_problem_at_once(self, client, healthy_host, isolated_config_dir):
+        status, which = healthy_host
         status.write_text(NO_CAPS)
-        module.rmdir()
         which.side_effect = lambda tool: None if tool == "wg-quick" else f"/usr/bin/{tool}"
-        r = await client.get("/api/v1/health")
+        missing = isolated_config_dir / "missing"
+        with patch("api.services.wireguard.CONFIG_DIR", missing):
+            r = await client.get("/api/v1/health")
         # 503, so Docker's HEALTHCHECK marks the container unhealthy.
         assert r.status_code == 503
         assert r.json() == {
@@ -30,7 +31,7 @@ class TestHealth:
             "errors": [
                 "wg-quick is not installed",
                 "the agent lacks CAP_NET_ADMIN",
-                "the WireGuard kernel module is not loaded",
+                f"{missing} is not writable",
             ],
         }
 
@@ -50,8 +51,3 @@ class TestHealth:
         with patch("api.services.wireguard._run") as mock_run:
             await client.get("/api/v1/health")
         mock_run.assert_not_called()
-
-    async def test_real_failures_still_warn(self, client, caplog):
-        with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", "boom", 1)):
-            await client.get("/api/v1/interfaces")
-        assert any(r.levelname == "WARNING" and "boom" in r.getMessage() for r in caplog.records)

@@ -1,8 +1,6 @@
 import asyncio
 import os
 import pathlib
-import subprocess
-import sys
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -32,17 +30,6 @@ class TestRun:
         out, _, _ = await _run(["sh", "-c", 'echo "$0"', "/dev/stdin"], secret=VALID_KEY)
         assert out == "/dev/stdin"
         assert VALID_KEY not in out
-
-    def test_secret_works_under_uvloop(self):
-        # wg opens its key path, so stdin must be a pipe that can be reopened as /dev/stdin.
-        code = f"""
-import asyncio
-import uvloop
-from api.services.wireguard import _run
-print(asyncio.run(_run(["cat", "/dev/stdin"], secret={VALID_KEY!r}), loop_factory=uvloop.new_event_loop))
-"""
-        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=10, check=True)
-        assert result.stdout.strip() == f"({VALID_KEY!r}, '', 0)"
 
     async def test_pipe_is_closed_after_the_command(self):
         before = set(pathlib.Path("/proc/self/fd").iterdir())
@@ -146,7 +133,7 @@ class TestConfPath:
         ):
             mock_run.side_effect = [(RUNNING_DUMP, "", 0), ("", "", 0), (RUNNING_DUMP, "", 0)]
             await interface_save("wg0")
-        mock_run.assert_any_await(["wg-quick", "save", "wg0"], secret=None)
+        mock_run.assert_any_await(["wg-quick", "save", "wg0"])
 
 
 # ---------------------------------------------------------------------------
@@ -223,7 +210,7 @@ class TestAddresses:
         with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=(IP_JSON, "", 0)) as mock_run:
             # Imported before conftest's no_addresses patch, so this is the real function.
             assert await _addresses() == {"wg0": "10.0.0.1/24,fd00::1/64"}  # wg1 has none
-        mock_run.assert_awaited_once_with(["ip", "-json", "address", "show", "type", "wireguard"], secret=None)
+        mock_run.assert_awaited_once_with(["ip", "-json", "address", "show", "type", "wireguard"])
 
     async def test_no_wireguard_interfaces(self):
         with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("[]", "", 0)):
