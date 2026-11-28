@@ -8,9 +8,12 @@ PUBLIC_KEY_DESCRIPTION = (
 ALLOWED_IPS_DESCRIPTION = (
     "A comma-separated list of IP (v4 or v6) addresses with CIDR masks from which incoming traffic for this peer "
     "is allowed and to which outgoing traffic for this peer is directed. The catch-all 0.0.0.0/0 may be specified "
-    "for matching all IPv4 addresses, and ::/0 may be specified for matching all IPv6 addresses. "
-    "Prefix an entry with + or - to add it to or remove it from the current list instead of replacing the list, "
-    "or set to an empty string to remove them all."
+    "for matching all IPv4 addresses, and ::/0 may be specified for matching all IPv6 addresses."
+)
+# Only when setting them, as in wg set.
+ALLOWED_IPS_SET_DESCRIPTION = (
+    f"{ALLOWED_IPS_DESCRIPTION} Prefix an entry with + or - to add it to or remove it from the current list instead "
+    "of replacing the list, or set to an empty string to remove them all."
 )
 ENDPOINT_DESCRIPTION = (
     "An endpoint IP or hostname, followed by a colon, and then a port number. IPv6 addresses go in brackets. "
@@ -45,7 +48,7 @@ class PeerUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    allowed_ips: AllowedIPs | None = Field(None, description=ALLOWED_IPS_DESCRIPTION)
+    allowed_ips: AllowedIPs | None = Field(None, description=ALLOWED_IPS_SET_DESCRIPTION)
     endpoint: Endpoint | None = Field(None, description=ENDPOINT_DESCRIPTION)
     # preshared_key: disabled for now, to be revisited. It would go here as a write-only WireGuardKey.
     persistent_keepalive: Keepalive | None = Field(None, description=PERSISTENT_KEEPALIVE_DESCRIPTION)
