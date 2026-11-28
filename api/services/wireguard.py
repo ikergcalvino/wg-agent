@@ -104,7 +104,7 @@ async def create_interface(interface: InterfaceCreate) -> Interface:
 
 async def get_interface(name: str) -> Interface:
     lines = await _show(name)
-    if lines:
+    if lines is not None:
         return _interface_from_dump(name, lines, (await _addresses()).get(name))
     if _conf_path(name).exists():
         return Interface(name=name, status="down")
