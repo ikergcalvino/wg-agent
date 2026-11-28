@@ -157,6 +157,7 @@ class TestListInterfaces:
         mock_run.return_value = ("", "", 0)
         (tmp_path / "wg0.conf").write_text("")
         (tmp_path / "inv@lid.conf").write_text("")
+        (tmp_path / "all.conf").write_text("")  # reserved: the API could not address it
         result = await list_interfaces()
         assert [i.name for i in result] == ["wg0"]
 

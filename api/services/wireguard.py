@@ -26,7 +26,7 @@ from api.exceptions import (
 )
 from api.models.interfaces import Interface, InterfaceCreate, InterfaceUpdate
 from api.models.peers import Peer, PeerCreate, PeerUpdate
-from api.types import INTERFACE_NAME_PATTERN
+from api.types import INTERFACE_NAME_PATTERN, RESERVED_INTERFACE_NAMES
 
 logger = logging.getLogger("wg-agent")
 
@@ -69,7 +69,7 @@ async def list_interfaces() -> list[Interface]:
         name = conf_file.stem
         if name in interfaces:
             continue
-        if not INTERFACE_NAME_PATTERN.fullmatch(name):
+        if not INTERFACE_NAME_PATTERN.fullmatch(name) or name in RESERVED_INTERFACE_NAMES:
             logger.warning("skipping .conf with invalid interface name: %s", name)
             continue
         interfaces[name] = Interface(name=name, status="down")
