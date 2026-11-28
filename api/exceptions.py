@@ -73,7 +73,8 @@ class WireGuardError(AgentError):
 
 
 class WireGuardUnavailable(AgentError):
-    """wg or wg-quick cannot be used at all: not installed, or no CAP_NET_ADMIN."""
+    """The host keeps the agent from working: wg or wg-quick not installed, no CAP_NET_ADMIN, or /etc/wireguard not
+    writable."""
 
     status_code = 503
 
