@@ -251,7 +251,7 @@ async def _wg_quick(action: str, name: str) -> None:
         await _check(["wg-quick", action, name])
 
 
-def _not_running(name: str) -> Exception:
+def _not_running(name: str) -> InterfaceNotRunning | InterfaceNotFound:
     """409 if wg-quick can bring the interface up, 404 if it does not exist at all."""
     return InterfaceNotRunning(name) if _conf_path(name).exists() else InterfaceNotFound(name)
 
@@ -375,7 +375,7 @@ async def _run(args: list[str], secret: str | None = None) -> tuple[str, str, in
     return out, err, rc
 
 
-def _failure(args: list[str], err: str, rc: int) -> Exception:
+def _failure(args: list[str], err: str, rc: int) -> WireGuardUnavailable | WireGuardError:
     """The error to raise for a command that failed."""
     logger.warning("cmd %s failed (rc=%d): %s", args, rc, err)
     if "Operation not permitted" in err:  # wg without CAP_NET_ADMIN
