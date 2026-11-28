@@ -122,10 +122,11 @@ Errors:
 | `503`  | `wg` or `wg-quick` cannot be used: not installed, or the API lacks `CAP_NET_ADMIN`; or the `.conf` of a new interface cannot be written                                              |
 | `504`  | A command did not finish within 30 seconds                                                                                                                                           |
 
-The health check reports the agent's `version`, and answers `503` with `"status": "error"` and every problem in
-`errors` when the agent cannot manage WireGuard: `wg`, `wg-quick` or `ip` is not installed, or the container lacks
-`NET_ADMIN`. It runs no command, and Docker marks the container unhealthy on `503`. It does not check the WireGuard
-kernel module: the kernel loads it when the first interface comes up, so a host where it is not loaded yet is fine.
+The health check reports the agent's `version`, and answers `503` with `"status": "error"` and every problem in `errors`
+when the agent cannot manage WireGuard: `wg`, `wg-quick` or `ip` is not installed, the container lacks `NET_ADMIN`, or
+`/etc/wireguard` is not writable (missing, or mounted read-only). It runs no command, and Docker marks the container
+unhealthy on `503`. It does not check the WireGuard kernel module: the kernel loads it when the first interface comes
+up, so a host where it is not loaded yet is fine.
 
 ## Examples
 
