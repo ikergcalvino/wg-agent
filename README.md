@@ -103,7 +103,8 @@ the fields you send, on an existing peer. Public keys can be used in the path as
 
 > [!NOTE]
 > Peer and interface changes apply to the running interface only. Call `POST /api/v1/interfaces/{name}/save` to
-> persist them, or they are lost when the interface goes down.
+> persist them, or they are lost when the interface goes down. The exception is a `.conf` with `SaveConfig = true`:
+> `wg-quick` then saves them itself on `down`.
 
 ### Health
 
