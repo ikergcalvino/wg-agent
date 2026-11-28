@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -51,8 +51,3 @@ class TestHealth:
         with patch("api.services.wireguard._run") as mock_run:
             await client.get("/api/v1/health")
         mock_run.assert_not_called()
-
-    async def test_real_failures_still_warn(self, client, caplog):
-        with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", "boom", 1)):
-            await client.get("/api/v1/interfaces")
-        assert any(r.levelname == "WARNING" and "boom" in r.getMessage() for r in caplog.records)

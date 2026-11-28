@@ -86,6 +86,12 @@ class TestExceptionHandlers:
             r = await client.delete(f"/api/v1/interfaces/wg0/peers/{VALID_KEY}")
             assert r.json()["detail"] == "wg exited with status 3"
 
+    async def test_wg_failure_is_logged_as_a_warning(self, client, caplog):
+        # _run only logs failures as debug: some are expected. The ones the API answers with an error must warn.
+        with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", "boom", 1)):
+            await client.get("/api/v1/interfaces")
+        assert any(r.levelname == "WARNING" and "boom" in r.getMessage() for r in caplog.records)
+
     async def test_internal_value_error_is_not_a_client_error(self):
         transport = ASGITransport(app=app, raise_app_exceptions=False)
         async with AsyncClient(transport=transport, base_url="http://test", headers={"X-API-Key": TEST_API_KEY}) as c:
