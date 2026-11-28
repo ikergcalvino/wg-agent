@@ -75,7 +75,7 @@ def test_health(api):
 
 def test_auth_is_required(api):
     r = httpx2.get(os.environ["WG_API_URL"] + "/interfaces")
-    assert r.status_code == 403
+    assert r.status_code == 401
 
 
 # ---------------------------------------------------------------------------

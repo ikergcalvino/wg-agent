@@ -117,6 +117,7 @@ Errors:
 | Status | When                                                                                                                                                                                 |
 |--------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `400`  | `wg` or `wg-quick` failed; `detail` is its error message                                                                                                                             |
+| `401`  | Missing or wrong `X-API-Key`                                                                                                                                                         |
 | `404`  | The interface is not running and has no `.conf` file, or the peer does not exist                                                                                                     |
 | `409`  | The interface or peer already exists (create), or the interface is in the wrong state: down for runtime and peer changes or `save`, up for `up` or `DELETE`, already down for `down` |
 | `422`  | Invalid input                                                                                                                                                                        |

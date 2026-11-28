@@ -23,12 +23,13 @@ class TestAuth:
 
     async def test_rejects_missing_key(self, anonymous):
         r = await anonymous.get("/api/v1/interfaces")
-        assert r.status_code == 403
+        assert r.status_code == 401
+        assert r.headers["WWW-Authenticate"] == "APIKey"
 
     @pytest.mark.parametrize("key", ["wrong", "", "test-api-key-012345678", "séc".encode("latin-1")])
     async def test_rejects_wrong_key(self, anonymous, key):
         r = await anonymous.get("/api/v1/interfaces", headers={"X-API-Key": key})
-        assert r.status_code == 403
+        assert r.status_code == 401
 
     async def test_accepts_valid_key(self, client):
         with patch("api.services.wireguard._run", new_callable=AsyncMock, return_value=("", "", 0)):

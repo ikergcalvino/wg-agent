@@ -21,4 +21,5 @@ api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 async def verify_api_key(key: Annotated[str | None, Security(api_key_header)]) -> None:
     # Compare bytes: compare_digest rejects str with non-ASCII characters.
     if not key or not hmac.compare_digest(key.encode(), API_KEY.encode()):
-        raise HTTPException(status_code=403, detail="Invalid API key")
+        # 401, not 403: there is one key, so a request without it has no credentials, not too few permissions.
+        raise HTTPException(status_code=401, detail="Invalid API key", headers={"WWW-Authenticate": "APIKey"})
