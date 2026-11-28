@@ -2,14 +2,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VERSION_DESCRIPTION = "Version of the agent that is running, e.g. 0.1.0."
-STATUS_DESCRIPTION = (
-    "'ok' (200) if the agent can manage WireGuard on this host, or 'error' (503) if it cannot. Errors list why."
-)
-ERRORS_DESCRIPTION = (
-    "One message per problem that keeps the agent from managing WireGuard, e.g. 'wg is not installed'. "
-    "Empty when the status is 'ok'."
-)
+VERSION_DESCRIPTION = "Version of the agent that is running."
+STATUS_DESCRIPTION = "'ok' (200) if the agent can manage WireGuard on this host, or 'error' (503) if not."
+ERRORS_DESCRIPTION = "The problems found, empty when the status is 'ok'."
 
 
 class Health(BaseModel):
